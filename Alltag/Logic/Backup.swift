@@ -72,6 +72,35 @@ struct BackupData: Codable {
     var settings: [String: Int]
     var vacations: [VacationDTO]?
     var stringSettings: [String: String]?
+    /// Ab Format 3. Fehlt in älteren Backups – dann bleiben vorhandene Lebensmittel und Rezepte unangetastet.
+    var foods: [FoodDTO]?
+    var recipes: [RecipeDTO]?
+
+    struct FoodDTO: Codable {
+        var id: UUID
+        var name: String
+        var nutrients: [String: Double]
+        var isLiquid: Bool
+        var gramsPerPiece: Double?
+        var category: String
+        var isStaple: Bool
+        var isEstimated: Bool
+        var createdAt: Date
+        var updatedAt: Date
+    }
+
+    struct RecipeDTO: Codable {
+        var id: UUID
+        var name: String
+        var servings: Int
+        var minutes: Int?
+        var ingredients: [RecipeIngredient]
+        var steps: [String]
+        var tags: [String]
+        var notes: String
+        var createdAt: Date
+        var updatedAt: Date
+    }
 
     struct VacationDTO: Codable {
         var id: UUID
@@ -123,6 +152,19 @@ enum BackupService {
         }
         let stringSettings = [Holidays.stateKey: defaults.string(forKey: Holidays.stateKey) ?? ""]
 
+        let foods = (try? ctx.fetch(FetchDescriptor<Food>())) ?? []
+        let foodDTOs = foods.map { f in
+            BackupData.FoodDTO(id: f.id, name: f.name, nutrients: f.nutrients.values, isLiquid: f.isLiquid,
+                               gramsPerPiece: f.gramsPerPiece, category: f.categoryRaw, isStaple: f.isStaple,
+                               isEstimated: f.isEstimated, createdAt: f.createdAt, updatedAt: f.updatedAt)
+        }
+        let recipes = (try? ctx.fetch(FetchDescriptor<Recipe>())) ?? []
+        let recipeDTOs = recipes.map { r in
+            BackupData.RecipeDTO(id: r.id, name: r.name, servings: r.servings, minutes: r.minutes,
+                                 ingredients: r.ingredients, steps: r.steps, tags: r.tags, notes: r.notes,
+                                 createdAt: r.createdAt, updatedAt: r.updatedAt)
+        }
+
         var exerciseDTOs: [BackupData.ExerciseDTO] = []
         for e in exercises {
             exerciseDTOs.append(BackupData.ExerciseDTO(id: e.id, name: e.name, createdAt: e.createdAt))
@@ -160,7 +202,7 @@ enum BackupService {
                                                            doneDay: c.doneDay, completedAt: c.completedAt))
         }
 
-        let backup = BackupData(format: 2,
+        let backup = BackupData(format: 3,
                                 exportedAt: Date(),
                                 exercises: exerciseDTOs,
                                 plans: planDTOs,
@@ -169,7 +211,9 @@ enum BackupService {
                                 completions: completionDTOs,
                                 settings: settings,
                                 vacations: vacationDTOs,
-                                stringSettings: stringSettings)
+                                stringSettings: stringSettings,
+                                foods: foodDTOs,
+                                recipes: recipeDTOs)
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -241,6 +285,37 @@ enum BackupService {
         for v in backup.vacations ?? [] {
             ctx.insert(Vacation(id: v.id, title: v.title, startDay: v.startDay, endDay: v.endDay,
                                 pausesTraining: v.pausesTraining, createdAt: v.createdAt))
+        }
+
+        // Lebensmittel und Rezepte nur ersetzen, wenn das Backup sie enthält (ab Format 3).
+        if let foods = backup.foods {
+            for item in (try? ctx.fetch(FetchDescriptor<Food>())) ?? [] { ctx.delete(item) }
+            for f in foods {
+                let food = Food(id: f.id, name: f.name, createdAt: f.createdAt)
+                var nutrients = NutrientValues()
+                nutrients.values = f.nutrients
+                food.nutrients = nutrients
+                food.isLiquid = f.isLiquid
+                food.gramsPerPiece = f.gramsPerPiece
+                food.categoryRaw = f.category
+                food.isStaple = f.isStaple
+                food.isEstimated = f.isEstimated
+                food.updatedAt = f.updatedAt
+                ctx.insert(food)
+            }
+        }
+        if let recipes = backup.recipes {
+            for item in (try? ctx.fetch(FetchDescriptor<Recipe>())) ?? [] { ctx.delete(item) }
+            for r in recipes {
+                let recipe = Recipe(id: r.id, name: r.name, servings: r.servings, createdAt: r.createdAt)
+                recipe.minutes = r.minutes
+                recipe.ingredients = r.ingredients
+                recipe.steps = r.steps
+                recipe.tags = r.tags
+                recipe.notes = r.notes
+                recipe.updatedAt = r.updatedAt
+                ctx.insert(recipe)
+            }
         }
 
         ctx.commit()

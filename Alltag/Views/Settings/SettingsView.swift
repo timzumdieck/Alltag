@@ -303,7 +303,7 @@ struct SettingsView: View {
                 }
                 Button("Abbrechen", role: .cancel) { importCandidate = nil }
             } message: { backup in
-                Text("Alle aktuellen Daten werden durch das Backup vom \(Day.mediumDate(Day.key(for: backup.exportedAt))) ersetzt: \(backup.todos.count) To-Dos, \(backup.plans.count) Einheiten, \(backup.sessions.count) Trainings.")
+                Text("Alle aktuellen Daten werden durch das Backup vom \(Day.mediumDate(Day.key(for: backup.exportedAt))) ersetzt: \(backup.todos.count) To-Dos, \(backup.plans.count) Einheiten, \(backup.sessions.count) Trainings" + (backup.recipes.map { ", \($0.count) Rezepte." } ?? "."))
             }
         } header: {
             Text("Datensicherung")

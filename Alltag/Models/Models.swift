@@ -395,7 +395,9 @@ enum Persistence {
             WorkoutSession.self,
             TodoItem.self,
             TodoCompletion.self,
-            Vacation.self
+            Vacation.self,
+            Food.self,
+            Recipe.self
         ])
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)
         do {

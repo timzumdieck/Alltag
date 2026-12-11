@@ -35,7 +35,7 @@ final class AppState {
     static let shared = AppState()
 
     enum Tab: Hashable {
-        case training, calendar, todos
+        case training, calendar, todos, food
     }
 
     var tab: Tab = .calendar
@@ -65,6 +65,8 @@ final class AppState {
         case .calendar:
             calendarSelected = day
             calendarMonth = Day.firstOfMonth(day)
+        case .food:
+            break
         }
         self.tab = tab
     }
@@ -125,6 +127,10 @@ struct RootView: View {
             TodoTab()
                 .tabItem { Label("To-Dos", systemImage: "checklist") }
                 .tag(AppState.Tab.todos)
+
+            FoodTab()
+                .tabItem { Label("Essen", systemImage: "fork.knife") }
+                .tag(AppState.Tab.food)
         }
         .sheet(isPresented: $app.showSettings) {
             SettingsView()
