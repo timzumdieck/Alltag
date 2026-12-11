@@ -27,6 +27,18 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
+      # Reine Logik (Import, Nährwerte, Formatierung) ohne Simulator prüfen
+      - name: Logik-Tests
+        run: |
+          xcrun swiftc -target "$(uname -m)-apple-macos14.0" \
+            Alltag/Utilities/Day.swift \
+            Alltag/Models/FoodModels.swift \
+            Alltag/Logic/Nutrition.swift \
+            Alltag/Logic/RecipeImport.swift \
+            Tests/LogicTests/main.swift \
+            -o "$RUNNER_TEMP/logiktests"
+          "$RUNNER_TEMP/logiktests"
+
       - name: XcodeGen installieren
         run: brew install xcodegen
 
