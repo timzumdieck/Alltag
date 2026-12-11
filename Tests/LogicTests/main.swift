@@ -4,7 +4,12 @@
 import Foundation
 import SwiftData
 
-// Kommt in der App aus ExerciseStats.swift, das hier nicht mitgebaut wird.
+// Kommen in der App aus Models.swift und ExerciseStats.swift, die hier nicht mitgebaut werden.
+struct SetValue {
+    var weight: Double?
+    var reps: Int?
+}
+
 extension Double {
     func rounded(toStep step: Double) -> Double {
         (self / step).rounded() * step
